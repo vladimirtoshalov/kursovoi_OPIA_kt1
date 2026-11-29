@@ -1,107 +1,115 @@
+#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <locale.h>
-#include <math.h>
-//ВАРИАНТ 26
+
+//ВАРИАНТ 26, КТ1
+//Автор: Тощалов Владимир, группа бОТИ-261
+
+//число отсчётов
+#define N 5
+
+//ввод значения компонента
+int read_value(char* comp_name, int t, float* x);
+
+//расчет показателя Q по формуле варианта, x_prev - значение X[i-k] при k = 2
+//н/д = -1.0 (пропуск)
+float calc_q(float x_cur, float x_prev);
+
+//проверка состояния по изменению Q, 0 - Норма, 1 - Рост, 2 - Снижение
+int check_state(float q_cur, float q_prev);
+
+//вывод строки результата: компонент, показатель Q, состояние
+void print_result(char* comp_name, float q, int state);
+
 int main() {
 
     setlocale(LC_ALL, ".UTF8");
 
-    //значения srv ram tmp (-1.0 заглушка, так же как и для массивов хранения показателей Q)
-    float srv[] = { 43.7, 44.2, 44.7, -1.0, 51.1 };
-    float ram[] = { 53.8, -1.0, 55.2, 53.2, 51.2 };
-    float tmp[] = { 32.0, 31.3, 30.6, 35.2, 34.5 };
+    //окна значений и показателей (-1.0 - нет данных):
+    float srv_x2 = -1.0, srv_x1 = -1.0, srv_q_prev = -1.0;
+    float ram_x2 = -1.0, ram_x1 = -1.0, ram_q_prev = -1.0;
+    float tmp_x2 = -1.0, tmp_x1 = -1.0, tmp_q_prev = -1.0;
+    float srv_x, ram_x, tmp_x, srv_q, ram_q, tmp_q;
+    int t, srv_state, ram_state, tmp_state;
 
-    //массивы для хранения производных показателей Q
-    float q_srv[] = { -1.0, -1.0, -1.0, -1.0, -1.0 };
-    float q_ram[] = { -1.0, -1.0, -1.0, -1.0, -1.0 };
-    float q_tmp[] = { -1.0, -1.0, -1.0, -1.0, -1.0 };
+    printf("Программа контроля облачной инфраструктуры (вариант 26)\n");
+    printf("Введите значения измерений, пропуск измерения: -1.0\n");
 
-    //массивы состояний компонентов(0 - НОРМА, 1 - РОСТ, 2 - СНИЖЕНИЕ)
-    int s_srv[] = { 0, 0, 0, 0, 0 };
-    int s_ram[] = { 0, 0, 0, 0, 0 };
-    int s_tmp[] = { 0, 0, 0, 0, 0 };
+    printf("\n");
 
-    //константы для варианта 26
-    int k = 2;
-    float L = 1.5;
-    int D = 20;
+    //блок ввода, расчета и вывода по отсчётам
+    for (t = 1; t <= N; t++) {
 
-    int i;
+        if (read_value("SRV", t, &srv_x) == 0)
+            return 1;
+        if (read_value("RAM", t, &ram_x) == 0)
+            return 1;
+        if (read_value("TMP", t, &tmp_x) == 0)
+            return 1;
 
-    //блок расчета показателей Q
-    for (i = k; i < 5; i++) {
-        //расчет для SRV
-        if (srv[i] != -1.0 && srv[i - k] != -1.0)
-            q_srv[i] = pow(((srv[i] - srv[i - k]) / srv[i - k]), 2);
-        //расчет для RAM
-        if (ram[i] != -1.0 && ram[i - k] != -1.0)
-            q_ram[i] = pow(((ram[i] - ram[i - k]) / ram[i - k]), 2);
-        //расчет для TMP
-        if (tmp[i] != -1.0 && tmp[i - k] != -1.0)
-            q_tmp[i] = pow(((tmp[i] - tmp[i - k]) / tmp[i - k]), 2);
+        //расчет показателей Q и проверка состояний
+        srv_q = calc_q(srv_x, srv_x2);
+        ram_q = calc_q(ram_x, ram_x2);
+        tmp_q = calc_q(tmp_x, tmp_x2);
+
+        srv_state = check_state(srv_q, srv_q_prev);
+        ram_state = check_state(ram_q, ram_q_prev);
+        tmp_state = check_state(tmp_q, tmp_q_prev);
+
+        //вывод результатов отсчёта
+        printf("\nt = %d\n", t);
+        print_result("SRV", srv_q, srv_state);
+        print_result("RAM", ram_q, ram_state);
+        print_result("TMP", tmp_q, tmp_state);
+
+        srv_x2 = srv_x1; srv_x1 = srv_x; srv_q_prev = srv_q;
+        ram_x2 = ram_x1; ram_x1 = ram_x; ram_q_prev = ram_q;
+        tmp_x2 = tmp_x1; tmp_x1 = tmp_x; tmp_q_prev = tmp_q;
     }
 
-    //блок анализа состояний компонентов
-    for (i = 1; i < 5; i++) {
-
-        //определение состояния для SRV
-        if (q_srv[i] != -1.0 && q_srv[i - 1] != -1.0) {
-            if (q_srv[i] > q_srv[i - 1])
-                s_srv[i] = 1;
-            else if (q_srv[i] < q_srv[i - 1])
-                s_srv[i] = 2;
-        }
-        //определение состояния для RAM
-        if (q_ram[i] != -1.0 && q_ram[i - 1] != -1.0) {
-            if (q_ram[i] > q_ram[i - 1])
-                s_ram[i] = 1;
-            else if (q_ram[i] < q_ram[i - 1])
-                s_ram[i] = 2;
-        }
-        //определение состояния для TMP
-        if (q_tmp[i] != -1.0 && q_tmp[i - 1] != -1.0) {
-            if (q_tmp[i] > q_tmp[i - 1])
-                s_tmp[i] = 1;
-            else if (q_tmp[i] < q_tmp[i - 1])
-                s_tmp[i] = 2;
-        }
-    }
-
-    for (i = 0; i < 5; i++) {
-        printf("t = %d\n", i + 1);
-
-        //перевод числовых значений состояний в текстовые строки для вывода
-        char* srv_v = "Норма";
-        if (s_srv[i] == 1)
-            srv_v = "Рост";
-        else if (s_srv[i] == 2)
-            srv_v = "Снижение";
-
-        char* ram_v = "Норма";
-        if (s_ram[i] == 1)
-            ram_v = "Рост";
-        else if (s_ram[i] == 2)
-            ram_v = "Снижение";
-
-        char* tmp_v = "Норма";
-        if (s_tmp[i] == 1)
-            tmp_v = "Рост";
-        else if (s_tmp[i] == 2)
-            tmp_v = "Снижение";
-
-        printf("SRV:  Q = %f Состояние = %s\n", q_srv[i], srv_v);
-        printf("RAM: Q = %f Состояние = %s\n", q_ram[i], ram_v);
-        printf("TMP: Q = %f Состояние = %s\n", q_tmp[i], tmp_v);
-
-        //проверка инцидентов. если один компонент имеет рост
-        //а другой одновременно снижение, то это инцидент
-        int u = (s_srv[i] == 1 || s_ram[i] == 1 || s_tmp[i] == 1);
-        int d = (s_srv[i] == 2 || s_ram[i] == 2 || s_tmp[i] == 2);
-
-        if (u && d)
-            printf("Инцидент\n");
-        else
-            printf("Инцидентов нет\n");
-    }
     return 0;
+}
+
+int read_value(char* comp_name, int t, float* x) {
+    printf("  %s[t=%d] = ", comp_name, t);
+    if (scanf("%f", x) != 1) {
+        printf("Ошибка ввода\n");
+        return 0;
+    }
+    return 1;
+}
+
+float calc_q(float x_cur, float x_prev) {
+    float rel;
+
+    if (x_cur == -1.0 || x_prev == -1.0 || x_prev == 0.0)
+        return -1.0;
+
+    rel = (x_cur - x_prev) / x_prev;
+    return rel * rel;
+}
+
+int check_state(float q_cur, float q_prev) {
+
+    if (q_cur == -1.0 || q_prev == -1.0)
+        return 0;
+    if (q_cur > q_prev)
+        return 1;
+    if (q_cur < q_prev)
+        return 2;
+    return 0;
+}
+
+void print_result(char* comp_name, float q, int state) {
+    printf("%s: Q = ", comp_name);
+    if (q == -1.0)
+        printf("н/д");
+    else
+        printf("%.6f", q);
+    if (state == 1)
+        printf(" Состояние = Рост\n");
+    else if (state == 2)
+        printf(" Состояние = Снижение\n");
+    else
+        printf(" Состояние = Норма\n");
 }
