@@ -161,6 +161,7 @@ TMP: Q = 0.003701 Состояние = Снижение
 
 <img width="450" height="360" alt="image" src="https://github.com/user-attachments/assets/8be82378-aaa0-41c9-89cc-41a4004996cc" />
 
+
 <img width="351" height="343" alt="image" src="https://github.com/user-attachments/assets/efceebb8-0c63-4d0f-b607-6ea1b4e8b425" />
 
 # Блок-схема программы
