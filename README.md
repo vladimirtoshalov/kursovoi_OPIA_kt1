@@ -156,3 +156,13 @@ SRV: Q = 0.002217 Состояние = Рост
 RAM: Q = 0.003926 Состояние = Рост
 
 TMP: Q = 0.003701 Состояние = Снижение
+
+# Вывод программы
+
+<img width="450" height="360" alt="image" src="https://github.com/user-attachments/assets/8be82378-aaa0-41c9-89cc-41a4004996cc" />
+
+<img width="351" height="343" alt="image" src="https://github.com/user-attachments/assets/efceebb8-0c63-4d0f-b607-6ea1b4e8b425" />
+
+# Блок-схема программы
+
+<img width="1100" height="1400" alt="111" src="https://github.com/user-attachments/assets/4779f4ea-9ff6-4616-9406-f62747ad2dac" />
