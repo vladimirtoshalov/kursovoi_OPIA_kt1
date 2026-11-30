@@ -8,6 +8,12 @@
 //число отсчётов
 #define N 5
 
+//момент и тип инцидента (заготовка для КТ2)
+typedef struct {
+    int time;
+    int type;
+} Incident;
+
 //ввод значения компонента
 int read_value(char* comp_name, int t, float* x);
 
@@ -20,6 +26,10 @@ int check_state(float q_cur, float q_prev);
 
 //вывод строки результата: компонент, показатель Q, состояние
 void print_result(char* comp_name, float q, int state);
+
+//проверка инцидента по состояниям компонентов, 1 - есть, 0 - нет
+//инцидент - противоположные тенденции у пары разных компонентов (заготовка для КТ2)
+int check_incident(int s_srv, int s_ram, int s_tmp);
 
 int main() {
 
@@ -113,3 +123,16 @@ void print_result(char* comp_name, float q, int state) {
     else
         printf(" Состояние = Норма\n");
 }
+
+int check_incident(int s_srv, int s_ram, int s_tmp) {
+    //противоположные тенденции (1 - Рост, 2 - Снижение) пары разных компонентов(Заготовка под КТ2)
+    if (s_srv == 1 && (s_ram == 2 || s_tmp == 2))
+        return 1;
+    if (s_ram == 1 && (s_srv == 2 || s_tmp == 2))
+        return 1;
+    if (s_tmp == 1 && (s_srv == 2 || s_ram == 2))
+        return 1;
+    return 0;
+}
+
+
