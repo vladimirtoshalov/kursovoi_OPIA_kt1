@@ -7,6 +7,12 @@
 
 //число отсчётов
 #define N 5
+//нет данных
+#define NO_DATA (-1.0f)
+//состояния компонента
+#define NORM 0
+#define RISE 1
+#define FALL 2
 
 //момент и тип инцидента (заготовка для КТ2)
 typedef struct {
@@ -15,17 +21,18 @@ typedef struct {
 } Incident;
 
 //чтение значения компонента из файла
-int read_value(FILE* file, float* x);
+int input_value(FILE* file, float* x);
 
 //расчет показателя Q по формуле варианта, x_prev - значение X[i-k] при k = 2
-//н/д = -1.0 (пропуск)
+//н/д = NO_DATA (пропуск)
 float calc_q(float x_cur, float x_prev);
 
-//проверка состояния по изменению Q, 0 - Норма, 1 - Рост, 2 - Снижение
+//проверка состояния по изменению Q, NORM - Норма, RISE - Рост, FALL - Снижение
 int check_state(float q_cur, float q_prev);
 
-//вывод строки результата: компонент, показатель Q, состояние
-void print_result(char* comp_name, float q, int state);
+//вывод результатов отсчёта (SRV, RAM, TMP и инцидент)
+void print_result(int t, float srv_q, float ram_q, float tmp_q,
+    int srv_state, int ram_state, int tmp_state, int incident);
 
 //проверка инцидента по состояниям компонентов, 1 - есть, 0 - нет
 //инцидент - противоположные тенденции у пары разных компонентов (заготовка для КТ2)
@@ -33,12 +40,13 @@ int check_incident(int s_srv, int s_ram, int s_tmp);
 
 int main() {
 
-    setlocale(LC_CTYPE, "Russian");
+    setlocale(LC_ALL, "Russian");
+    setlocale(LC_NUMERIC, "C");
 
-    //окна значений и показателей (-1.0 - нет данных):
-    float srv_x2 = -1.0, srv_x1 = -1.0, srv_q_prev = -1.0;
-    float ram_x2 = -1.0, ram_x1 = -1.0, ram_q_prev = -1.0;
-    float tmp_x2 = -1.0, tmp_x1 = -1.0, tmp_q_prev = -1.0;
+    //окна значений и показателей (NO_DATA - нет данных):
+    float srv_x2 = NO_DATA, srv_x1 = NO_DATA, srv_q_prev = NO_DATA;
+    float ram_x2 = NO_DATA, ram_x1 = NO_DATA, ram_q_prev = NO_DATA;
+    float tmp_x2 = NO_DATA, tmp_x1 = NO_DATA, tmp_q_prev = NO_DATA;
     float srv_x, ram_x, tmp_x, srv_q, ram_q, tmp_q;
     int t, srv_state, ram_state, tmp_state, incident;
     FILE* file;
@@ -57,17 +65,17 @@ int main() {
     //блок чтения, расчета и вывода по отсчётам
     for (t = 1; t <= N; t++) {
 
-        if (read_value(file, &srv_x) == 0) {
+        if (input_value(file, &srv_x) == 0) {
             printf("Ошибка чтения файла telemetry.txt\n");
             fclose(file);
             return 1;
         }
-        if (read_value(file, &ram_x) == 0) {
+        if (input_value(file, &ram_x) == 0) {
             printf("Ошибка чтения файла telemetry.txt\n");
             fclose(file);
             return 1;
         }
-        if (read_value(file, &tmp_x) == 0) {
+        if (input_value(file, &tmp_x) == 0) {
             printf("Ошибка чтения файла telemetry.txt\n");
             fclose(file);
             return 1;
@@ -82,14 +90,11 @@ int main() {
         ram_state = check_state(ram_q, ram_q_prev);
         tmp_state = check_state(tmp_q, tmp_q_prev);
 
-        //вывод результатов отсчёта
-        printf("\nt = %d\n", t);
-        print_result("SRV", srv_q, srv_state);
-        print_result("RAM", ram_q, ram_state);
-        print_result("TMP", tmp_q, tmp_state);
-
         incident = check_incident(srv_state, ram_state, tmp_state);
-        printf("Инцидент = %s\n", incident ? "да" : "нет");
+
+        //вывод результатов отсчёта
+        print_result(t, srv_q, ram_q, tmp_q,
+            srv_state, ram_state, tmp_state, incident);
 
         srv_x2 = srv_x1; srv_x1 = srv_x; srv_q_prev = srv_q;
         ram_x2 = ram_x1; ram_x1 = ram_x; ram_q_prev = ram_q;
@@ -100,7 +105,7 @@ int main() {
     return 0;
 }
 
-int read_value(FILE* file, float* x) {
+int input_value(FILE* file, float* x) {
     if (fscanf(file, "%f", x) != 1)
         return 0;
     return 1;
@@ -109,8 +114,8 @@ int read_value(FILE* file, float* x) {
 float calc_q(float x_cur, float x_prev) {
     float rel;
 
-    if (x_cur == -1.0 || x_prev == -1.0 || x_prev == 0.0)
-        return -1.0;
+    if (x_cur == NO_DATA || x_prev == NO_DATA || x_prev == 0.0f)
+        return NO_DATA;
 
     rel = (x_cur - x_prev) / x_prev;
     return rel * rel;
@@ -118,36 +123,46 @@ float calc_q(float x_cur, float x_prev) {
 
 int check_state(float q_cur, float q_prev) {
 
-    if (q_cur == -1.0 || q_prev == -1.0)
-        return 0;
+    if (q_cur == NO_DATA || q_prev == NO_DATA)
+        return NORM;
     if (q_cur > q_prev)
-        return 1;
+        return RISE;
     if (q_cur < q_prev)
-        return 2;
-    return 0;
+        return FALL;
+    return NORM;
 }
 
-void print_result(char* comp_name, float q, int state) {
-    printf("%s: Q = ", comp_name);
-    if (q == -1.0)
-        printf("н/д");
-    else
-        printf("%.6f", q);
-    if (state == 1)
-        printf(" Состояние = Рост\n");
-    else if (state == 2)
-        printf(" Состояние = Снижение\n");
-    else
-        printf(" Состояние = Норма\n");
+void print_result(int t, float srv_q, float ram_q, float tmp_q,
+    int srv_state, int ram_state, int tmp_state, int incident) {
+    const char* st[3] = { "Норма", "Рост", "Снижение" };
+
+    printf("\nt = %d\n", t);
+
+    printf("SRV: Q = ");
+    if (srv_q == NO_DATA) printf("н/д");
+    else printf("%.6f", srv_q);
+    printf(" Состояние = %s\n", st[srv_state]);
+
+    printf("RAM: Q = ");
+    if (ram_q == NO_DATA) printf("н/д");
+    else printf("%.6f", ram_q);
+    printf(" Состояние = %s\n", st[ram_state]);
+
+    printf("TMP: Q = ");
+    if (tmp_q == NO_DATA) printf("н/д");
+    else printf("%.6f", tmp_q);
+    printf(" Состояние = %s\n", st[tmp_state]);
+
+    printf("Инцидент = %s\n", incident ? "да" : "нет");
 }
 
 int check_incident(int s_srv, int s_ram, int s_tmp) {
-    //противоположные тенденции (1 - Рост, 2 - Снижение) пары разных компонентов(Заготовка под КТ2)
-    if (s_srv == 1 && (s_ram == 2 || s_tmp == 2))
+    //противоположные тенденции (RISE и FALL) пары разных компонентов (заготовка под КТ2)
+    if (s_srv == RISE && (s_ram == FALL || s_tmp == FALL))
         return 1;
-    if (s_ram == 1 && (s_srv == 2 || s_tmp == 2))
+    if (s_ram == RISE && (s_srv == FALL || s_tmp == FALL))
         return 1;
-    if (s_tmp == 1 && (s_srv == 2 || s_ram == 2))
+    if (s_tmp == RISE && (s_srv == FALL || s_ram == FALL))
         return 1;
     return 0;
 }
